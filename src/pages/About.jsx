@@ -45,6 +45,49 @@ const journeyStats = [
   { value: 'Growing', label: 'With Every Partnership' },
 ];
 
+// Order matters: [0] renders full-width on top, [1]+[2] side-by-side, [3] full-width below.
+const journeyVisuals = [
+  { label: 'Raw Materials', note: 'Fabrics, hardware & linings', img: '/about/journey-materials.jpg' },
+  { label: 'Precision Cutting', note: 'Pattern work & hand cutting', img: '/about/journey-cutting.jpg' },
+  { label: 'Products', note: 'Signature bags & backpacks', img: '/about/journey-products.jpg' },
+  { label: 'Machinery & Workshop', note: 'Cutting & stitching lines', img: '/about/journey-machinery.jpg' },
+];
+
+function JourneyImage({ tile, caption = false, className = '' }) {
+  return (
+    <div className={`group relative border border-border overflow-hidden ${className}`}>
+      <img
+        src={tile.img}
+        alt={tile.label}
+        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+        loading="lazy"
+      />
+      {caption && (
+        <>
+          <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 z-10 p-5">
+            <h4 className="text-sm font-serif text-ivory">{tile.label}</h4>
+            <p className="text-[10px] text-ivory/60 mt-0.5">{tile.note}</p>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function JourneyGrid({ visuals, caption = false, sticky = false }) {
+  return (
+    <div className={`space-y-4 ${sticky ? 'sticky top-28' : ''}`}>
+      <JourneyImage tile={visuals[0]} caption={caption} className="aspect-[16/9]" />
+      <div className="grid grid-cols-2 gap-4">
+        <JourneyImage tile={visuals[1]} caption={caption} className="aspect-[4/3]" />
+        <JourneyImage tile={visuals[2]} caption={caption} className="aspect-[4/3]" />
+      </div>
+      <JourneyImage tile={visuals[3]} caption={caption} className="aspect-[16/9]" />
+    </div>
+  );
+}
+
 const craftsmanshipCards = [
   {
     title: 'MATERIAL & CUTTING',
@@ -126,27 +169,8 @@ export default function About() {
               </p>
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-2 gap-4">
-              {[
-                { label: 'Products', note: 'Signature bags & backpacks', img: '/products/backpack-features-sports.jpg' },
-                { label: 'Machinery & Workshop', note: 'Cutting & stitching lines', img: '/products/backpack-detail-1.jpg' },
-                { label: 'Raw Materials', note: 'Leather, hardware & linings', img: '/products/backpack-detail-2.jpg' },
-                { label: 'Brand & Logo', note: 'Zycoon identity', img: '/products/backpack-detail-3.jpg' },
-              ].map((tile, i) => (
-                <div key={i} className="group relative border border-border overflow-hidden aspect-[4/3] flex items-end">
-                  <img
-                    src={tile.img}
-                    alt={tile.label}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
-                  <div className="relative z-10 p-5 w-full">
-                    <h4 className="text-sm font-serif text-ivory">{tile.label}</h4>
-                    <p className="text-[10px] text-ivory/60 mt-0.5">{tile.note}</p>
-                  </div>
-                </div>
-              ))}
+            <div className="lg:col-span-7">
+              <JourneyGrid visuals={journeyVisuals} caption />
             </div>
           </div>
         </div>
@@ -185,23 +209,7 @@ export default function About() {
 
           {/* Right - Journey Visuals */}
           <div className="lg:col-span-5">
-            <div className="grid grid-cols-2 gap-4 sticky top-28">
-              {[
-                { label: 'Products', img: '/about/journey-products.jpg' },
-                { label: 'Machinery & Workshop', img: '/about/journey-machinery.jpg' },
-                { label: 'Raw Materials', img: '/about/journey-materials.jpg' },
-                { label: 'Precision Cutting', img: '/about/journey-cutting.jpg' },
-              ].map((tile, i) => (
-                <div key={i} className="group relative border border-border overflow-hidden aspect-[4/3]">
-                  <img
-                    src={tile.img}
-                    alt={tile.label}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                </div>
-              ))}
-            </div>
+            <JourneyGrid visuals={journeyVisuals} sticky />
           </div>
         </div>
 
