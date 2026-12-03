@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import SectionHeading from '../components/shared/SectionHeading';
+import PageGallery from '../components/shared/PageGallery';
 
 export default function Lookbook() {
   return (
@@ -19,6 +20,14 @@ export default function Lookbook() {
           align="left"
         />
       </div>
+
+      <PageGallery
+        page="lookbook"
+        eyebrow="GALLERY"
+        title="From the Floor"
+        description="Visual notes from our workshop, materials and finished bags."
+        aspect="aspect-[4/5]"
+      />
     </motion.div>
   );
 }

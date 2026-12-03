@@ -13,6 +13,7 @@ function writeLocal(key, rows) {
 }
 
 async function loadStatic(key) {
+  if (key === 'page_media') return [];
   const mod = await import(`../data/${key}.js`);
   if (key === 'categories') return mod.categories;
   if (key === 'testimonials') return mod.testimonials;
@@ -22,7 +23,7 @@ async function loadStatic(key) {
 }
 
 async function crud(key, { get = true, row = null, id = null } = {}) {
-  const tableMap = { products: 'products', categories: 'categories', testimonials: 'testimonials', gallery: 'gallery', reviews: 'product_reviews', reels: 'reels' };
+  const tableMap = { products: 'products', categories: 'categories', testimonials: 'testimonials', gallery: 'gallery', reviews: 'product_reviews', reels: 'reels', page_media: 'page_media' };
   const table = tableMap[key];
 
   if (supabase) {
@@ -88,7 +89,36 @@ export async function reorderContent(key, orderedIds) {
 }
 
 function tableFor(key) {
-  return { products: 'products', categories: 'categories', testimonials: 'testimonials', gallery: 'gallery', reviews: 'product_reviews', reels: 'reels' }[key] || key;
+  return { products: 'products', categories: 'categories', testimonials: 'testimonials', gallery: 'gallery', reviews: 'product_reviews', reels: 'reels', page_media: 'page_media' }[key] || key;
+}
+
+// ── page-specific galleries (import / custom / lookbook) ──────
+export const PAGE_MEDIA_PAGES = [
+  { value: 'import', label: 'Import & Sourcing' },
+  { value: 'custom', label: 'Custom Manufacturing' },
+  { value: 'lookbook', label: 'Lookbook' },
+];
+
+export function pageMediaLabel(page) {
+  return PAGE_MEDIA_PAGES.find((p) => p.value === page)?.label || page;
+}
+
+export async function getAllPageMedia(page = '') {
+  if (supabase) {
+    let query = supabase.from('page_media').select('*').order('sort_order', { ascending: true });
+    if (page) query = query.eq('page', page);
+    const { data, error } = await query;
+    if (error) throw error;
+    return data || [];
+  }
+  const rows = readLocal('page_media');
+  const filtered = page ? rows.filter((r) => r.page === page) : rows;
+  return [...filtered].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+}
+
+export async function getPageMedia(page) {
+  const rows = await getAllPageMedia(page);
+  return rows.filter((r) => r.active !== false);
 }
 
 // ── shape helpers ─────────────────────────────────────────────
@@ -111,6 +141,10 @@ export function newGalleryItem() {
 
 export function newReel() {
   return { id: nid('rl'), video_url: '', caption: '', sort_order: 0, active: true };
+}
+
+export function newPageMedia(page = 'import') {
+  return { id: nid('pm'), page, image: '', title: '', sort_order: 0, active: true };
 }
 
 export { slugify };

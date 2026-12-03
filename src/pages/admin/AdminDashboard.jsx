@@ -6,7 +6,7 @@ import { B2B_CONFIG } from '../../utils/helpers';
 import AdminProductsTable from '../../components/admin/AdminProductsTable';
 import ProductForm from '../../components/admin/ProductForm';
 import BulkImportPanel from '../../components/admin/BulkImportPanel';
-import { ReviewsAdmin, TestimonialsAdmin, GalleryAdmin, ReelsAdmin, CategoriesAdmin } from '../../components/admin/ContentScreens';
+import { ReviewsAdmin, TestimonialsAdmin, GalleryAdmin, ReelsAdmin, CategoriesAdmin, PageImagesAdmin } from '../../components/admin/ContentScreens';
 import { useContentRefresh } from '../../context/ZycoonContext';
 
 const NAV = [
@@ -25,6 +25,7 @@ const NAV = [
       { id: 'testimonials', label: 'Testimonials' },
       { id: 'gallery', label: 'Gallery' },
       { id: 'reels', label: 'Reels' },
+      { id: 'pages', label: 'Page Images' },
     ],
   },
   {
@@ -43,6 +44,7 @@ const TITLES = {
   testimonials: 'Testimonials',
   gallery: 'Gallery',
   reels: 'Reels',
+  pages: 'Page Images',
   categories: 'Categories',
 };
 
@@ -106,7 +108,7 @@ export default function AdminDashboard({ onLogout }) {
     await Promise.all([loadProducts(), refresh()]);
   };
 
-  const isContentTab = ['reviews', 'testimonials', 'gallery', 'reels', 'categories'].includes(tab);
+  const isContentTab = ['reviews', 'testimonials', 'gallery', 'reels', 'pages', 'categories'].includes(tab);
 
   return (
     <div className="min-h-screen flex bg-ivory text-ink">
@@ -231,6 +233,7 @@ export default function AdminDashboard({ onLogout }) {
           {tab === 'testimonials' && <TestimonialsAdmin />}
           {tab === 'gallery' && <GalleryAdmin />}
           {tab === 'reels' && <ReelsAdmin />}
+          {tab === 'pages' && <PageImagesAdmin />}
           {tab === 'categories' && <CategoriesAdmin />}
         </div>
       </div>

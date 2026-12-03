@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Search, Factory, ShieldCheck, Truck, ArrowRight, Package } from 'lucide-react';
 import SectionHeading from '../components/shared/SectionHeading';
 import Button from '../components/shared/Button';
+import PageGallery from '../components/shared/PageGallery';
 import { useProducts, useCategories } from '../context/ZycoonContext';
 
 const EASE_OUT = [0.23, 1, 0.32, 1];
@@ -267,6 +268,14 @@ export default function ImportSourcing() {
           </div>
         </div>
       </section>
+
+      <PageGallery
+        page="import"
+        eyebrow="GALLERY"
+        title="Inside Our Sourcing Network"
+        description="A closer look at the products, materials and packing we source for our partners."
+        aspect="aspect-[4/3]"
+      />
     </motion.div>
   );
 }

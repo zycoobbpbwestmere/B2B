@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import Button from '../components/shared/Button';
 import SectionHeading from '../components/shared/SectionHeading';
+import PageGallery from '../components/shared/PageGallery';
 
 const workflowSteps = [
   { num: '01', title: 'CHOOSE YOUR DESIGN', desc: 'Browse our existing backpack and bag designs and select the model that fits your requirement.' },
@@ -88,6 +89,15 @@ export default function CustomManufacturing() {
           ))}
         </div>
       </section>
+
+      <PageGallery
+        page="custom"
+        eyebrow="GALLERY"
+        title="Custom Work, In Detail"
+        description="Branding, materials and finishes from recent custom runs."
+        aspect="aspect-[4/3]"
+        background="bg-card"
+      />
     </motion.div>
   );
 }

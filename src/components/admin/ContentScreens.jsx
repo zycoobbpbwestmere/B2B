@@ -3,7 +3,7 @@ import { Reorder } from 'framer-motion';
 import { Film, GripVertical, Save } from 'lucide-react';
 import CrudSection from './CrudSection';
 import MediaUploader from './MediaUploader';
-import { getAllContent, upsertContent, deleteContent, toggleContent, reorderContent, newCategory, newTestimonial, newReview, newGalleryItem, newReel } from '../../lib/contentAdmin';
+import { getAllContent, upsertContent, deleteContent, toggleContent, reorderContent, newCategory, newTestimonial, newReview, newGalleryItem, newReel, getAllPageMedia, newPageMedia, PAGE_MEDIA_PAGES, pageMediaLabel } from '../../lib/contentAdmin';
 import { uploadProductImage, slugify } from '../../lib/productAdmin';
 import { useProducts, useContentRefresh } from '../../context/ZycoonContext';
 
@@ -301,6 +301,155 @@ export function ReelsAdmin() {
           fields={[
             { key: 'video_url', label: 'Video URL', type: 'text', required: true, placeholder: 'https://…mp4' },
             { key: 'caption', label: 'Caption', type: 'text', placeholder: 'e.g. Workshop Craft Detail' },
+            { key: 'sort_order', label: 'Order', type: 'number' },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ── Page Images (page-specific galleries) ──────────────────── */
+export function PageImagesAdmin() {
+  const [page, setPage] = useState('import');
+  const [items, setItems] = useState([]);
+  const [orderMode, setOrderMode] = useState(false);
+  const [draftOrder, setDraftOrder] = useState([]);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const refreshSite = useContentRefresh();
+
+  const load = async () => {
+    const rows = await getAllPageMedia(page);
+    setItems([...rows].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)));
+  };
+
+  useEffect(() => {
+    load();
+    setOrderMode(false);
+    setDraftOrder([]);
+  }, [page]);
+
+  const save = async (item) => {
+    await upsertContent('page_media', { ...item, page });
+    await Promise.all([load(), refreshSite()]);
+  };
+  const remove = async (id) => {
+    await deleteContent('page_media', id);
+    await Promise.all([load(), refreshSite()]);
+  };
+  const toggle = async (id) => {
+    await toggleContent('page_media', id, items);
+    await Promise.all([load(), refreshSite()]);
+  };
+
+  const startOrder = () => { setDraftOrder([...items]); setOrderMode(true); };
+  const cancelOrder = () => { setOrderMode(false); setDraftOrder([]); };
+  const saveOrder = async () => {
+    setSavingOrder(true);
+    try {
+      await reorderContent('page_media', draftOrder.map((m) => m.id));
+      await Promise.all([load(), refreshSite()]);
+      setOrderMode(false);
+      setDraftOrder([]);
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const handleBulkUpload = async (urls) => {
+    // Continue after the highest order on this page so uploads keep the arranged sequence.
+    const base = Math.max(0, ...items.map((m) => Number(m.sort_order) || 0));
+    for (let i = 0; i < urls.length; i++) {
+      const url = urls[i];
+      const name = slugify(url.split('/').pop().replace(/\.[^.]+$/, '')).replace(/-/g, ' ');
+      await upsertContent('page_media', { ...newPageMedia(page), sort_order: base + i + 1, image: url, title: name || `Image ${i + 1}` });
+    }
+    await Promise.all([load(), refreshSite()]);
+  };
+
+  const dirty = orderMode && draftOrder.map((m) => m.id).join(',') !== items.map((m) => m.id).join(',');
+
+  return (
+    <div className="space-y-6">
+      <div className="border border-border bg-card p-6 space-y-4">
+        <div>
+          <p className="text-[9px] font-mono uppercase tracking-[0.3em] text-muted mb-1">Page</p>
+          <h4 className="text-sm font-serif text-ink">Choose the page this gallery belongs to</h4>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {PAGE_MEDIA_PAGES.map((p) => (
+            <button
+              key={p.value}
+              onClick={() => setPage(p.value)}
+              className={`px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] border transition-colors duration-300 ${
+                page === p.value
+                  ? 'bg-ink text-ivory border-ink'
+                  : 'bg-ivory text-muted border-border hover:border-leather hover:text-leather'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-[10px] text-muted font-light">
+          Images below appear only on the <span className="text-ink">{pageMediaLabel(page)}</span> page — other pages stay untouched.
+        </p>
+      </div>
+
+      <div className="border border-border bg-card p-6">
+        <p className="text-[9px] font-mono uppercase tracking-[0.3em] text-muted mb-1">Bulk Upload · {pageMediaLabel(page)}</p>
+        <h4 className="text-sm font-serif text-ink mb-4">Add Multiple Photos</h4>
+        <MediaUploader key={page} accept="image/*" label="photos" slugPrefix={`page-${page}`} multi onUploaded={handleBulkUpload} />
+      </div>
+
+      {!orderMode && items.length > 1 && (
+        <div className="flex justify-end">
+          <button onClick={startOrder} className="text-[10px] uppercase tracking-wider text-muted hover:text-leather transition-colors">
+            Reorder Photos
+          </button>
+        </div>
+      )}
+
+      {orderMode && (
+        <div className="space-y-4">
+          <p className="text-[9px] font-mono uppercase tracking-wider text-muted">Drag to reorder · then Save Order</p>
+          <ReorderGrid
+            items={draftOrder}
+            onReorder={setDraftOrder}
+            renderCell={(m) => (
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                {m.image ? (
+                  <img src={m.image} alt="" className="w-10 h-10 object-cover border border-border flex-shrink-0" />
+                ) : (
+                  <div className="w-10 h-10 border border-dashed border-border bg-ivory flex-shrink-0" />
+                )}
+                <p className="text-xs text-ink truncate">{m.title || 'Untitled image'}</p>
+              </div>
+            )}
+          />
+          <OrderModeButtons onCancel={cancelOrder} onSave={saveOrder} saving={savingOrder} dirty={dirty} />
+        </div>
+      )}
+
+      {!orderMode && (
+        <CrudSection
+          eyebrow={`Content · Page Images · ${pageMediaLabel(page)}`}
+          title={`${pageMediaLabel(page)} Gallery`}
+          items={items}
+          newItem={() => newPageMedia(page)}
+          idOf={(m) => m.id}
+          previewKey="image"
+          rowTitle={(m) => m.title || 'Untitled image'}
+          rowSub={(m) => `Order ${m.sort_order || 0}`}
+          onSave={save}
+          onDelete={remove}
+          onToggle={toggle}
+          onUpload={(file) => uploadProductImage(file, `page-${page}`)}
+          emptyText={`No images on the ${pageMediaLabel(page)} page yet. Upload photos above or add one manually.`}
+          countLabel={`${items.length} images · shown only on ${pageMediaLabel(page)}`}
+          fields={[
+            { key: 'image', label: 'Photo', type: 'image', required: true },
+            { key: 'title', label: 'Caption (optional)', type: 'text', placeholder: 'e.g. Custom Logo Embossing' },
             { key: 'sort_order', label: 'Order', type: 'number' },
           ]}
         />
