@@ -128,10 +128,10 @@ export default function About() {
 
             <div className="lg:col-span-7 grid grid-cols-2 gap-4">
               {[
-                { label: 'Products', note: 'Signature bags & backpacks', img: '/products/backpack-features-sports.jpg' },
-                { label: 'Machinery & Workshop', note: 'Cutting & stitching lines', img: '/products/backpack-detail-1.jpg' },
-                { label: 'Raw Materials', note: 'Leather, hardware & linings', img: '/products/backpack-detail-2.jpg' },
-                { label: 'Brand & Logo', note: 'Zycoon identity', img: '/products/backpack-detail-3.jpg' },
+                { label: 'Products', note: 'Signature bags & backpacks', img: '/about/journey-products.jpg' },
+                { label: 'Machinery & Workshop', note: 'Cutting & stitching lines', img: '/about/journey-machinery.jpg' },
+                { label: 'Raw Materials', note: 'Fabrics, hardware & linings', img: '/about/journey-materials.jpg' },
+                { label: 'Precision Cutting', note: 'Pattern work & hand cutting', img: '/about/journey-cutting.jpg' },
               ].map((tile, i) => (
                 <div key={i} className="group relative border border-border overflow-hidden aspect-[4/3] flex items-end">
                   <img
@@ -273,7 +273,7 @@ export default function About() {
       <section className="relative py-20 lg:py-32 overflow-hidden">
         {/* Background image */}
         <img
-          src="/products/philosophy-brown-backpack.jpg"
+          src="/about/how-we-make-bg.jpg"
           alt=""
           className="absolute inset-0 w-full h-full object-cover"
           loading="lazy"
@@ -315,24 +315,20 @@ export default function About() {
             <div className="lg:col-span-6">
               <div className="grid grid-cols-2 gap-4">
                 {[
-                  { label: 'Cutting', img: '/products/backpack-features-gaming.jpg' },
-                  { label: 'Precision Stitching', img: '/products/backpack-gaming-clean.jpg' },
-                  { label: 'Factory Floor', img: '/products/backpack-bunny-clean.jpg' },
-                  { label: 'Product Inspection', img: '/products/backpack-features-bunny.jpg' },
-                  { label: 'Packaging', img: '/products/backpack-sports-clean.jpg' },
-                  { label: 'Finished Products', img: '/products/backpack-features-2.jpg' },
+                  { label: 'Material Selection', img: '/about/material-selection.jpg' },
+                  { label: 'Pattern & Cutting', img: '/about/pattern-cutting.jpg' },
+                  { label: 'Stitching & Construction', img: '/about/stitching-construction.jpg' },
+                  { label: 'Hardware & Components', img: '/about/hardware-components.jpg' },
+                  { label: 'Durable & Functional Design', img: '/about/durable-functional-design.jpg' },
+                  { label: 'Packaging', img: '/about/packaging.jpg' },
                 ].map((tile, i) => (
-                  <div key={i} className="group relative border border-ivory/10 overflow-hidden aspect-[4/3] flex items-end">
+                  <div key={i} className="group relative border border-ivory/10 overflow-hidden aspect-video">
                     <img
                       src={tile.img}
                       alt={tile.label}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                       loading="lazy"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
-                    <div className="relative z-10 p-4 w-full">
-                      <p className="text-[9px] font-mono tracking-widest text-ivory/70 uppercase">{tile.label}</p>
-                    </div>
                   </div>
                 ))}
               </div>
