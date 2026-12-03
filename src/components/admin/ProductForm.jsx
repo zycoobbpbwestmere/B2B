@@ -1,8 +1,25 @@
 import React, { useState } from 'react';
 import { Upload, Trash2, Save, X, GripVertical } from 'lucide-react';
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  KeyboardSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  useSortable,
+  rectSortingStrategy,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useCategories } from '../../context/ZycoonContext';
 import { uploadProductImage, slugify, newProductShape } from '../../lib/productAdmin';
-import { useDragSort, moveItem } from '../../utils/dragSort';
+import { moveItem } from '../../utils/dragSort';
 
 const inputBase = "w-full bg-ivory border border-border py-2.5 px-4 text-xs font-sans text-ink focus:outline-none focus:border-leather transition-colors duration-300 placeholder-muted";
 
@@ -39,7 +56,42 @@ function ImageThumb({ value }) {
   return <div className="w-12 h-12 border border-border leather-grain" style={{ backgroundColor: value || '#291A13' }} />;
 }
 
-export default function ProductForm({ product, onSave, onCancel, onDelete, onToggleActive }) {
+function SortableThumb({ id, value, index, onRemove }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } = useSortable({ id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+      className={`relative group cursor-grab active:cursor-grabbing select-none ${
+        isDragging ? 'opacity-30' : ''
+      } ${isOver ? 'ring-2 ring-leather ring-offset-2 ring-offset-card' : ''}`}
+    >
+      <ImageThumb value={value} />
+      <span className="absolute top-0 left-0 min-w-[14px] h-[14px] px-0.5 bg-ink/80 text-ivory text-[8px] font-mono leading-none flex items-center justify-center z-10">
+        {String(index + 1).padStart(2, '0')}
+      </span>
+      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+        <GripVertical className="w-4 h-4 text-ivory drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" strokeWidth={1.5} />
+      </div>
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        onClick={onRemove}
+        className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-5 h-5 bg-ink text-ivory hover:bg-burgundy transition-colors"
+        title="Remove"
+      >
+        <X className="w-3 h-3" strokeWidth={1.5} />
+      </button>
+    </div>
+  );
+}
+
+export default function ProductForm({ product, onSave, onCancel, onDelete, onToggleActive, onPersistImages }) {
   const categories = useCategories();
   const [form, setForm] = useState(() =>
     product ? JSON.parse(JSON.stringify(product)) : newProductShape()
@@ -51,7 +103,36 @@ export default function ProductForm({ product, onSave, onCancel, onDelete, onTog
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
-  const drag = useDragSort((from, to) => setForm((f) => ({ ...f, images: moveItem(f.images, from, to) })));
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const [activeImage, setActiveImage] = useState(null);
+
+  const persistImageOrder = async (images) => {
+    // New products don't exist in the DB yet — their order is saved with the product.
+    if (!product || typeof onPersistImages !== 'function') return;
+    try {
+      await onPersistImages({ ...product, images });
+    } catch (e) {
+      setError(e?.message || 'Image order could not be saved.');
+    }
+  };
+
+  const handleDragStart = ({ active }) => setActiveImage(Number(active.id));
+
+  const handleDragEnd = ({ active, over }) => {
+    setActiveImage(null);
+    if (!over || active.id === over.id) return;
+    const from = Number(active.id);
+    const to = Number(over.id);
+    if (!Number.isInteger(from) || !Number.isInteger(to)) return;
+    const next = moveItem(form.images, from, to);
+    if (next === form.images) return;
+    setForm((f) => ({ ...f, images: next }));
+    persistImageOrder(next);
+  };
 
   const handleName = (name) => {
     const patch = { name };
@@ -212,34 +293,39 @@ export default function ProductForm({ product, onSave, onCancel, onDelete, onTog
         <p className="text-[10px] text-muted leading-relaxed">
           Upload product photos — you can pick several at once. Drag the photos to set their order; the first image becomes the card thumbnail.
         </p>
-        <div className="flex flex-wrap gap-3 items-start">
-          {form.images.map((img, idx) => (
-            <div
-              key={idx}
-              {...drag.itemProps(idx)}
-              className={`relative group cursor-grab active:cursor-grabbing select-none transition-[opacity,box-shadow] ${drag.dragging(idx) ? 'opacity-40' : drag.over(idx) ? 'shadow-[0_0_0_2px_rgba(112,72,47,0.5)]' : ''}`}
-            >
-              <ImageThumb value={img} />
-              <span className="absolute top-0 left-0 min-w-[14px] h-[14px] px-0.5 bg-ink/80 text-ivory text-[8px] font-mono leading-none flex items-center justify-center z-10">
-                {String(idx + 1).padStart(2, '0')}
-              </span>
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-                <GripVertical className="w-4 h-4 text-ivory drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" strokeWidth={1.5} />
-              </div>
-              <button
-                onClick={() => set({ images: form.images.filter((_, i) => i !== idx) })}
-                className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-5 h-5 bg-ink text-ivory hover:bg-burgundy transition-colors"
-                title="Remove"
-              >
-                <X className="w-3 h-3" strokeWidth={1.5} />
-              </button>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveImage(null)}
+        >
+          <SortableContext items={form.images.map((_, i) => i)} strategy={rectSortingStrategy}>
+            <div className="flex flex-wrap gap-3 items-start">
+              {form.images.map((img, idx) => (
+                <SortableThumb
+                  key={idx}
+                  id={idx}
+                  value={img}
+                  index={idx}
+                  onRemove={() => set({ images: form.images.filter((_, i) => i !== idx) })}
+                />
+              ))}
+              <label className={`flex items-center justify-center w-12 h-12 border border-dashed border-border text-muted cursor-pointer hover:border-leather hover:text-leather transition-colors ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                {uploading ? '…' : <Upload className="w-4 h-4" strokeWidth={1.5} />}
+                <input type="file" accept="image/*" multiple className="hidden" onChange={handleFile} />
+              </label>
             </div>
-          ))}
-          <label className={`flex items-center justify-center w-12 h-12 border border-dashed border-border text-muted cursor-pointer hover:border-leather hover:text-leather transition-colors ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {uploading ? '…' : <Upload className="w-4 h-4" strokeWidth={1.5} />}
-            <input type="file" accept="image/*" multiple className="hidden" onChange={handleFile} />
-          </label>
-        </div>
+          </SortableContext>
+
+          <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }}>
+            {activeImage != null && form.images[activeImage] != null ? (
+              <div className="relative cursor-grabbing shadow-[0_10px_25px_rgba(0,0,0,0.3)] ring-2 ring-leather ring-offset-2 ring-offset-card">
+                <ImageThumb value={form.images[activeImage]} />
+              </div>
+            ) : null}
+          </DragOverlay>
+        </DndContext>
       </Section>
 
       {/* Actions */}

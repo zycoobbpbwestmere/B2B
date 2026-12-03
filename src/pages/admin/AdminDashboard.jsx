@@ -103,6 +103,12 @@ export default function AdminDashboard({ onLogout }) {
     }
   };
 
+  // Save only the image order while staying on the edit screen.
+  const persistImageOrder = async (payload) => {
+    await upsertProduct(payload);
+    await Promise.all([loadProducts(), refresh()]);
+  };
+
   const deleteProductById = async (id) => {
     await deleteProduct(id);
     await Promise.all([loadProducts(), refresh()]);
@@ -224,6 +230,7 @@ export default function AdminDashboard({ onLogout }) {
               onCancel={() => { setEditing(null); setTab('products'); }}
               onDelete={async (id) => { await deleteProductById(id); setEditing(null); setTab('products'); }}
               onToggleActive={(id, active) => toggleActive(id, active)}
+              onPersistImages={persistImageOrder}
             />
           )}
 
